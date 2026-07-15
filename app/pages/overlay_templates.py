@@ -73,6 +73,109 @@ def render_overlay_templates():
         ```
         """)
 
+     # Help section
+    with st.expander("ℹ️ Prompt", expanded=False):
+        prompt_text = """Ты — опытный Frontend-разработчик и UI/UX дизайнер стриминговых оверлеев для OBS. Твоя задача — создать красивый, современный виджет на основе предоставленной модели данных.
+
+### ОГРАНИЧЕНИЯ ПО ФОРМАТУ ОТВЕТА:
+1. Выведи ТОЛЬКО два блока кода: HTML и CSS.
+2. Блок HTML должен содержать ИСКЛЮЧИТЕЛЬНО внутреннее содержимое тега <body> (сам тег <body> писать НЕ нужно).
+3. Блок CSS должен содержать стили для этого HTML.
+4. Никакого лишнего текста, пояснений, вводных слов или дисклеймеров до и после кода. Только код в markdown-блоках (```html и ```css).
+
+### ВАЖНЫЕ УСЛОВИЯ ПО ЛОГИКЕ И АНИМАЦИЯМ:
+- ИСКЛЮЧИ ЛЮБЫЕ АНИМАЦИИ: Не используй CSS-анимации (`animation`), переходы (`transition`), `@keyframes` или hover-эффекты. Верстка должна быть полностью статичной.
+- РАЗДЕЛЕНИЕ КОНТЕКСТА: Входные данные гарантируют, что доступен либо блок `match`, либо блок `tournament`. Они никогда не приходят одновременно. Обязательно оберни соответствующую логику в проверку секций Mustache: `{{#match}}...{{/match}}` или `{{#tournament}}...{{/tournament}}` в зависимости от того, какой контекст используется в запрашиваемом сценарии.
+
+### ПОЛНАЯ СТРУКТУРА ДАННЫХ (входной JSON-объект stream для справки):
+Используй эти пути для построения Mustache-шаблона:
+```
+{
+  "html_md5": "string",
+  "style_md5": "string",
+  "match": {
+    "id": 123,
+    "tournament_id": 456,
+    "map_name": "string",
+    "round": "string",
+    "match_order": 1,
+    "team1_score": 0,
+    "team2_score": 0,
+    "team1": {
+      "id": 1,
+      "name": "string",
+      "avatar_url": "string",
+      "player1": "string",
+      "player2": "string",
+      "player3": "string"
+    },
+    "team2": {
+      "id": 2,
+      "name": "string",
+      "avatar_url": "string",
+      "player1": "string",
+      "player2": "string",
+      "player3": "string"
+    },
+    "winner": {
+      "id": 1,
+      "name": "string",
+      "avatar_url": "string",
+      "player1": "string",
+      "player2": "string",
+      "player3": "string"
+    }
+  },
+  "tournament": {
+    "id": 789,
+    "name": "string",
+    "teams": [
+      {
+        "id": 1,
+        "name": "string",
+        "avatar_url": "string",
+        "player1": "string",
+        "player2": "string",
+        "player3": "string"
+      }
+    ],
+    "team_matches": [
+      {
+        "id": 1,
+        "name": "string",
+        "avatar_url": "string",
+        "matches": [
+          {
+            "id": 101,
+            "round": "string",
+            "match_order": 1,
+            "map_name": "string",
+            "team1_id": 1,
+            "team1_name": "string",
+            "team1_score": 0,
+            "team2_id": 2,
+            "team2_name": "string",
+            "team2_score": 0,
+            "winner_id": 1
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### ПРАВИЛА ВЕРСТКИ И ДИЗАЙНА:
+- Стилизуй оверлей в современном киберспортивном стиле (полупрозрачные темные плашки, неоновые акценты, четкая крупная типографика, размытие заднего фона `backdrop-filter: blur`).
+- Используй Flexbox или CSS Grid для позиционирования элементов.
+- Предусмотри заглушки (fallback) на случай, если у команды нет аватара (например, CSS-градиент или заглушка с рамкой).
+- Сделай верстку адаптивной под стандартное разрешение стрима (Full HD / 1920x1080).
+
+Создай оверлей для следующего сценария: [УКАЖИТЕ СЦЕНАРИЙ, например: "Карточка текущего матча (Match) 2vs2 с отображением счета, названий команд, их логотипов и списка игроков"]."""
+
+        # Display prompt in a code block for easy copying
+        st.code(prompt_text, language=None)
+
     with get_sync_db() as db:
         # Display existing templates
         templates = db.query(OverlayTemplate).order_by(OverlayTemplate.name).all()
