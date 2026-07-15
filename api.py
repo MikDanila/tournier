@@ -11,7 +11,9 @@ from sqlalchemy.orm import selectinload
 from app.config import settings
 from app.database import get_db
 from app.models import Match, Stream, Tournament
+from app.stream_template import build_stream_html
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
 
 
 # Pydantic models for response
@@ -131,6 +133,31 @@ async def get_stream_data(uuid: str, session: AsyncSession = Depends(get_db)) ->
         response_data["tournament"] = tournament
 
     return StreamDataResponse(**response_data)
+
+
+@app.get("/stream/{uuid}", response_class=HTMLResponse)
+async def get_stream(uuid: str, session: AsyncSession = Depends(get_db)):
+    stmt = (
+        select(Stream)
+        .where(Stream.uuid == uuid)
+        .options(selectinload(Stream.overlay_template))
+    )
+    result = await session.execute(stmt)
+    stream = result.scalar_one_or_none()
+
+    if stream is None:
+        raise HTTPException(status_code=404, detail="Stream not found")
+
+    overlay_template = stream.overlay_template
+
+    return build_stream_html(
+        stream.name,
+        uuid,
+        overlay_template.html,
+        overlay_template.style,
+        overlay_template.html_md5,
+        overlay_template.style_md5,
+    )
 
 
 @app.get("/uploads/{filename}")

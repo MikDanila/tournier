@@ -107,7 +107,7 @@ def render_streams():
                     )
 
                     if st.button("Save Changes", key=f"save_stream_{stream.id}"):
-                        if edit_name:
+                        if edit_name and edit_template_id:
                             stream.name = edit_name
                             stream.tournament_id = edit_tournament_id
                             stream.match_id = edit_match_id
@@ -116,7 +116,7 @@ def render_streams():
                             st.success(f"Stream '{edit_name}' updated!")
                             st.rerun()
                         else:
-                            st.error("Name is required")
+                            st.error("Name and overlay template is required")
 
         st.divider()
 
