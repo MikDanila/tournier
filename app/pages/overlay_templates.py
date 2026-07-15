@@ -13,6 +13,66 @@ def calculate_md5(content: str) -> str:
 def render_overlay_templates():
     st.header("Overlay Templates")
 
+    # Help section
+    with st.expander("ℹ️ How to use templates", expanded=False):
+        st.markdown("""
+        Templates use **Mustache.js** syntax to render data from **StreamDataResponse**.
+
+        **Syntax:**
+        - `{{variable}}` — outputs raw value
+        - `{{{variable}}}` — outputs unescaped HTML
+        - `{{#section}}...{{/section}}` — iteration over arrays
+        - `{{^section}}...{{/section}}` — inverted section (when empty/false)
+
+        **Available variables in StreamDataResponse:**
+
+        Top-level:
+        - `html_md5` — MD5 hash of the HTML template
+        - `style_md5` — MD5 hash of the style template
+
+        **Match** (when stream is bound to a match — `match` is set):
+        - `match.id`, `match.tournament_id`
+        - `match.map_name`, `match.round`, `match.match_order`
+        - `match.team1_score`, `match.team2_score`
+        - `match.team1` / `match.team2` — TeamInfo objects
+        - `match.winner` — TeamInfo or null
+
+        **TeamInfo** (nested in match or tournament.teams):
+        - `id`, `name`, `avatar_url`
+        - `player1`, `player2`, `player3`
+
+        **Tournament** (when stream is bound to a tournament — `tournament` is set):
+        - `tournament.id`, `tournament.name`
+        - `tournament.teams` — array of TeamInfo
+        - `tournament.team_matches` — array of TeamMatches (each team with its matches, no player details)
+
+        **TeamMatches** (lightweight team + its matches):
+        - `id`, `name`, `avatar_url`
+        - `matches` — array of MatchSummary
+
+        **MatchSummary** (lightweight match, teams referenced by id/name only):
+        - `id`, `round`, `match_order`, `map_name`
+        - `team1_id`, `team1_name`, `team1_score`
+        - `team2_id`, `team2_name`, `team2_score`
+        - `winner_id`
+
+        **Example:**
+        ```html
+        <div class="match-overlay">
+            <h1>{{tournament.name}}</h1>
+            <div class="team">
+                <img src="{{match.team1.avatar_url}}">
+                <span>{{match.team1.name}}</span>
+                <span>{{match.team1.player1}}</span>
+            </div>
+            <div class="score">{{match.team1_score}} — {{match.team2_score}}</div>
+            {{#tournament.teams}}
+                <li>{{name}}</li>
+            {{/tournament.teams}}
+        </div>
+        ```
+        """)
+
     with get_sync_db() as db:
         # Display existing templates
         templates = db.query(OverlayTemplate).order_by(OverlayTemplate.name).all()

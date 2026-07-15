@@ -23,6 +23,27 @@ class TeamInfo(BaseModel):
         from_attributes = True
 
 
+class MatchSummary(BaseModel):
+    id: int
+    round: int
+    match_order: int
+    map_name: str
+    team1_id: int
+    team1_name: str
+    team1_score: int
+    team2_id: int
+    team2_name: str
+    team2_score: int
+    winner_id: int | None
+
+
+class TeamMatches(BaseModel):
+    id: int
+    name: str
+    avatar_url: str
+    matches: list[MatchSummary]
+
+
 class MatchInfo(BaseModel):
     id: int
     tournament_id: int
@@ -46,6 +67,7 @@ class TournamentInfo(BaseModel):
     id: int
     name: str
     teams: list[TeamInfo]
+    team_matches: list[TeamMatches]  # matches per team, without player details
 
     class Config:
         from_attributes = True
@@ -98,11 +120,51 @@ async def get_stream_data(uuid: str, session: AsyncSession = Depends(get_db)) ->
         tournament_stmt = (
             select(Tournament)
             .where(Tournament.id == stream.tournament_id)
-            .options(selectinload(Tournament.teams))
+            .options(
+                selectinload(Tournament.teams),
+                selectinload(Tournament.matches).selectinload(Match.team1),
+                selectinload(Tournament.matches).selectinload(Match.team2),
+            )
         )
         tournament_result = await session.execute(tournament_stmt)
         tournament = tournament_result.scalar_one()
-        response_data["tournament"] = tournament
+
+        # Build team_matches: list of TeamMatches with all matches per team
+        team_matches: list[TeamMatches] = []
+        for team in tournament.teams:
+            team_match_list: list[MatchSummary] = []
+            for match in tournament.matches:
+                if match.team1_id == team.id or match.team2_id == team.id:
+                    team_match_list.append(
+                        MatchSummary(
+                            id=match.id,
+                            round=match.round,
+                            match_order=match.match_order,
+                            map_name=match.map_name,
+                            team1_id=match.team1.id,
+                            team1_name=match.team1.name,
+                            team1_score=match.team1_score,
+                            team2_id=match.team2.id,
+                            team2_name=match.team2.name,
+                            team2_score=match.team2_score,
+                            winner_id=match.winner_id,
+                        )
+                    )
+            team_matches.append(
+                TeamMatches(
+                    id=team.id,
+                    name=team.name,
+                    avatar_url=team.avatar_url,
+                    matches=team_match_list,
+                )
+            )
+
+        response_data["tournament"] = TournamentInfo(
+            id=tournament.id,
+            name=tournament.name,
+            teams=tournament.teams,
+            team_matches=team_matches,
+        )
 
     return StreamDataResponse(**response_data)
 
