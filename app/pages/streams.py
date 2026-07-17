@@ -2,6 +2,7 @@ import uuid
 
 import streamlit as st
 
+from app.config import settings
 from app.database import get_sync_db
 from app.models import Stream, Match, OverlayTemplate, Tournament
 
@@ -50,6 +51,8 @@ def render_streams():
                         st.markdown(f"**Match:** {match_info}")
                         st.markdown(f"**Template:** {template_name}")
                         st.markdown(f"**UUID:** `{stream.uuid}`")
+                        stream_url = f"{settings.HOSTNAME.rstrip('/')}/stream/{stream.uuid}"
+                        st.markdown(f"**Stream widget URL:** [Open stream]({stream_url})")
                         st.caption(f"Created: {stream.created_at}")
                         st.caption(f"Updated: {stream.updated_at}")
                     with col2:
